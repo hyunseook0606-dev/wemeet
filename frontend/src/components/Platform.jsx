@@ -136,139 +136,96 @@ function SceneInput({ progress }) {
   )
 }
 
-/** 대기업 리스크 모니터 톤 — 네이비 패널 + 정밀 게이지 */
+/** 라이트 스코어카드 — 시연용 (LiveMRI와 동일 톤) */
 function SceneMri({ progress }) {
   const mri = Math.min(0.273, progress * 0.32)
   const score = Math.round(mri * 100)
   const dims = [
-    { key: 'G', label: 'Geopolitics', name: '지정학', v: 0.92, w: '13.2%' },
-    { key: 'D', label: 'Disruption', name: '운항방해', v: 0.98, w: '13.2%' },
-    { key: 'F', label: 'Freight', name: '운임변동', v: 0.10, w: '18.3%' },
-    { key: 'V', label: 'Volume', name: '물동량', v: 0.12, w: '43.7%' },
-    { key: 'P', label: 'Port', name: '항만통상', v: 0.87, w: '11.5%' },
+    { key: 'G', name: '지정학', v: 0.92 },
+    { key: 'D', name: '운항방해', v: 0.98 },
+    { key: 'F', name: '운임', v: 0.10 },
+    { key: 'V', name: '물동량', v: 0.12 },
+    { key: 'P', name: '항만', v: 0.87 },
   ]
-  const r = 70
-  const sw = 8
-  const circ = 2 * Math.PI * r
-  const arc = circ * 0.75
+  const news = [
+    { src: 'gCaptain', title: 'Supertanker U-Turns Before Houthi Chokepoint' },
+    { src: 'gCaptain', title: 'Houthis Fire On Saudi Red Sea Oil Sites' },
+    { src: 'Splash247', title: 'Red Sea diversion pressure on Asia–Europe' },
+  ]
 
   return (
-    <div className="h-full grid md:grid-cols-[1.05fr_1fr] bg-[#0a1628] text-white">
-      <div className="p-6 md:p-8 flex flex-col border-b md:border-b-0 md:border-r border-white/10">
-        <div className="flex items-start justify-between mb-6">
-          <div>
-            <p className="text-[10px] font-semibold tracking-[0.2em] uppercase text-white/45">
-              Maritime Risk Index
-            </p>
-            <p className="text-xs text-white/35 mt-1">LIO Risk Monitor · Live</p>
-          </div>
-          <span className="inline-flex items-center gap-1.5 text-[11px] text-emerald-300/90 border border-emerald-400/25 bg-emerald-400/10 px-2.5 py-1">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-            정상
-          </span>
-        </div>
-
-        <div className="flex-1 flex items-center justify-center">
-          <div className="relative w-[200px] h-[200px]">
-            <svg viewBox="0 0 200 200" className="w-full h-full">
-              <circle
-                cx="100" cy="100" r={r}
-                fill="none"
-                stroke="rgba(255,255,255,0.08)"
-                strokeWidth={sw}
-                strokeDasharray={`${arc} ${circ}`}
-                strokeLinecap="round"
-                transform="rotate(135 100 100)"
-              />
-              <motion.circle
-                cx="100" cy="100" r={r}
-                fill="none"
-                stroke="#07E4D7"
-                strokeWidth={sw}
-                strokeDasharray={`${arc} ${circ}`}
-                strokeLinecap="round"
-                transform="rotate(135 100 100)"
-                animate={{ strokeDashoffset: arc - arc * Math.min(mri / 1, 1) }}
-                transition={{ ease: 'easeOut', duration: 0.15 }}
-              />
-              {/* tick marks */}
-              {[0, 0.33, 0.43, 0.55, 1].map((t) => {
-                const ang = (135 + t * 270) * (Math.PI / 180)
-                const x1 = 100 + Math.cos(ang) * (r - 14)
-                const y1 = 100 + Math.sin(ang) * (r - 14)
-                const x2 = 100 + Math.cos(ang) * (r - 6)
-                const y2 = 100 + Math.sin(ang) * (r - 6)
-                return <line key={t} x1={x1} y1={y1} x2={x2} y2={y2} stroke="rgba(255,255,255,0.2)" strokeWidth="1.5" />
-              })}
-            </svg>
-            <div className="absolute inset-0 flex flex-col items-center justify-center pt-2">
-              <span className="font-display text-[3.25rem] font-bold leading-none tracking-tight tabular-nums">
-                {score}
-              </span>
-              <span className="text-[11px] text-white/40 mt-1 tracking-wide">MRI × 100</span>
-              <span className="text-[12px] text-[#07E4D7] mt-2 font-medium tabular-nums">
-                {mri.toFixed(3)}
-              </span>
-            </div>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-4 gap-2 mt-4 text-center">
-          {[
-            ['임계', '0.33'],
-            ['경계', '0.43'],
-            ['위험', '0.55'],
-            ['뉴스', '52'],
-          ].map(([k, v]) => (
-            <div key={k} className="border border-white/10 bg-white/[0.03] py-2">
-              <div className="text-[10px] text-white/40 uppercase tracking-wider">{k}</div>
-              <div className="text-sm font-semibold tabular-nums mt-0.5">{v}</div>
-            </div>
-          ))}
-        </div>
+    <div className="h-full flex flex-col bg-[#F3F4F6] text-[#111827]">
+      <div className="flex items-center justify-between px-4 py-2 border-b border-[#E5E7EB] bg-[#F8FAFC]">
+        <span className="text-[12px] font-semibold">LIO · MRI Scorecard</span>
+        <span className="text-[11px] text-[#059669] font-medium tabular-nums">정상 · {mri.toFixed(3)}</span>
       </div>
 
-      <div className="p-6 md:p-8 flex flex-col bg-[#0d1b33]">
-        <p className="text-[10px] font-semibold tracking-[0.2em] uppercase text-white/45 mb-3">
-          Sub-indices
-        </p>
-        <div className="border border-white/10 divide-y divide-white/10 mb-5">
-          {dims.map((d, i) => {
-            const shown = Math.min(1, Math.max(0, progress * 1.4 - i * 0.12))
-            const pct = Math.round(d.v * 100 * shown)
-            return (
-              <div key={d.key} className="px-3 py-2.5 flex items-center gap-3">
-                <span className="w-6 font-display text-xs font-bold text-[#07E4D7]">{d.key}</span>
-                <div className="flex-1 min-w-0">
-                  <div className="flex justify-between text-[11px] mb-1">
-                    <span className="text-white/70 truncate">{d.name}</span>
-                    <span className="text-white/40 tabular-nums">{d.w}</span>
-                  </div>
-                  <div className="h-[3px] bg-white/10 overflow-hidden">
-                    <div
-                      className="h-full bg-[#07E4D7]"
-                      style={{ width: `${pct}%`, transition: 'width 0.15s linear' }}
-                    />
-                  </div>
-                </div>
-                <span className="w-10 text-right text-xs font-semibold tabular-nums text-white/85">
-                  {pct}
-                </span>
-              </div>
-            )
-          })}
+      <div className="grid grid-cols-4 border-b border-[#E5E7EB] bg-white text-center">
+        {[
+          ['MRI', mri.toFixed(3)],
+          ['Score', String(score)],
+          ['Grade', '정상'],
+          ['News', '52'],
+        ].map(([k, v]) => (
+          <div key={k} className="px-2 py-2.5 border-r border-[#E5E7EB] last:border-r-0">
+            <div className="text-[9px] uppercase tracking-wider text-[#9CA3AF]">{k}</div>
+            <div className="font-display text-lg font-bold tabular-nums">{v}</div>
+          </div>
+        ))}
+      </div>
+
+      <div className="flex-1 grid md:grid-cols-[160px_1fr] min-h-0 bg-white">
+        <div className="p-4 border-b md:border-b-0 md:border-r border-[#E5E7EB] flex flex-col justify-center">
+          <div className="font-display text-4xl font-bold tabular-nums leading-none">{score}</div>
+          <div className="text-xs text-[#6B7280] mt-1 mb-3">/ 100 · 정상</div>
+          <div className="relative h-1.5 bg-[#EEF2F6]">
+            <div
+              className="absolute inset-y-0 left-0 bg-[#059669]"
+              style={{ width: `${Math.min(score, 100)}%` }}
+            />
+          </div>
         </div>
 
-        <div className="mt-auto border border-white/10 bg-white/[0.03] p-4">
-          <p className="text-[10px] font-semibold tracking-[0.18em] uppercase text-white/40 mb-2">
-            Current Issue
-          </p>
-          <p className="text-sm text-white/90 leading-snug">
-            홍해·수에즈 관련 지정학 리스크 모니터링 중
-          </p>
-          <p className="text-[11px] text-white/40 mt-2 tracking-wide">
-            war · houthi · iran · red sea
-          </p>
+        <div className="p-4 flex flex-col min-h-0 overflow-hidden">
+          <p className="text-[10px] font-semibold uppercase tracking-wider text-[#9CA3AF] mb-2">Sub-index</p>
+          <div className="space-y-2 mb-3">
+            {dims.map((d, i) => {
+              const shown = Math.min(1, Math.max(0, progress * 1.35 - i * 0.1))
+              const pct = Math.round(d.v * 100 * shown)
+              return (
+                <div key={d.key} className="flex items-center gap-2">
+                  <span className="w-4 text-[11px] font-bold text-[#0F766E]">{d.key}</span>
+                  <span className="w-14 text-[11px] text-[#6B7280] truncate">{d.name}</span>
+                  <div className="flex-1 h-1.5 bg-[#EEF2F6]">
+                    <div
+                      className="h-full"
+                      style={{
+                        width: `${pct}%`,
+                        background: pct >= 55 ? '#DC2626' : pct >= 33 ? '#D97706' : '#0F766E',
+                      }}
+                    />
+                  </div>
+                  <span className="w-8 text-right text-[11px] font-semibold tabular-nums">{pct}</span>
+                </div>
+              )
+            })}
+          </div>
+
+          <div className="mt-auto border-t border-[#E5E7EB] pt-2">
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-[#9CA3AF] mb-1.5">News</p>
+            <div className="space-y-1">
+              {news.map((n, i) => (
+                <div
+                  key={n.title}
+                  className="flex gap-2 text-[11px] leading-snug"
+                  style={{ opacity: progress > 0.25 + i * 0.15 ? 1 : 0.25 }}
+                >
+                  <span className="shrink-0 font-medium text-[#0F766E] w-14 truncate">{n.src}</span>
+                  <span className="text-[#374151] truncate">{n.title}</span>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
       </div>
     </div>
