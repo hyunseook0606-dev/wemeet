@@ -4,7 +4,14 @@ import {
   PauseIcon,
   PlayIcon,
   ChevronRightIcon,
+  CheckIcon,
 } from '@heroicons/react/24/solid'
+import {
+  ChartBarIcon,
+  ShieldCheckIcon,
+  SignalIcon,
+  NewspaperIcon,
+} from '@heroicons/react/24/outline'
 import PlatformInteractive from './PlatformInteractive'
 import KakaoMap from './KakaoMap'
 
@@ -67,29 +74,29 @@ const SCENES = [
     id: 'input',
     label: '화주 입력',
     duration: 4800,
-    title: '화물 정보를 등록합니다',
-    caption: '회사 · 화물 유형 · 항로 · 납기',
+    title: '화물 정보 입력',
+    caption: '회사 · 화물 유형 · 항로 · 납기를 등록합니다',
   },
   {
     id: 'mri',
     label: 'MRI 분석',
-    duration: 5600,
-    title: '해상 리스크를 산출합니다',
-    caption: 'MRI 0.273 · 정상 · 실시간 뉴스 기반',
+    duration: 6400,
+    title: null, // SceneMri가 자체 헤더 사용
+    caption: null,
   },
   {
     id: 'scenario',
     label: '시나리오',
     duration: 6200,
-    title: '시나리오와 창고를 확인합니다',
-    caption: 'A/B/C 비교 · 카카오맵 창고 추천',
+    title: '시나리오 · 창고 추천',
+    caption: '보관 비용 비교와 카카오맵 위치를 확인합니다',
   },
   {
     id: 'dispatch',
     label: '배차 연동',
     duration: 5200,
-    title: '루티로 운송 지시를 넘깁니다',
-    caption: '카카오맵 경로 · Routy JSON',
+    title: '루티 배차 연동',
+    caption: '운송 지시 JSON을 생성해 배차로 넘깁니다',
   },
 ]
 
@@ -136,97 +143,161 @@ function SceneInput({ progress }) {
   )
 }
 
-/** 라이트 스코어카드 — 시연용 (LiveMRI와 동일 톤) */
+function barColor(pct) {
+  if (pct >= 55) return '#EF4444'
+  if (pct >= 33) return '#F59E0B'
+  return '#94A3B8'
+}
+
+function ScoreDonut({ score, grade }) {
+  const r = 52
+  const sw = 7
+  const c = 2 * Math.PI * r
+  const color = score >= 55 ? '#EF4444' : score >= 33 ? '#F59E0B' : '#10B981'
+  const offset = c * (1 - Math.min(score, 100) / 100)
+
+  return (
+    <div className="relative w-[132px] h-[132px] mx-auto">
+      <svg viewBox="0 0 140 140" className="w-full h-full -rotate-90">
+        <circle cx="70" cy="70" r={r} fill="none" stroke="#F1F5F9" strokeWidth={sw} />
+        <circle
+          cx="70" cy="70" r={r}
+          fill="none"
+          stroke={color}
+          strokeWidth={sw}
+          strokeLinecap="round"
+          strokeDasharray={c}
+          strokeDashoffset={offset}
+          style={{ transition: 'stroke-dashoffset 0.35s ease' }}
+        />
+      </svg>
+      <div className="absolute inset-0 flex flex-col items-center justify-center rotate-0">
+        <span className="font-display text-[2rem] font-bold tabular-nums leading-none text-slate-900">
+          {score}
+        </span>
+        <span className="text-[11px] text-slate-400 mt-1">/ 100</span>
+        <span className="text-[11px] font-semibold mt-1" style={{ color }}>{grade}</span>
+      </div>
+    </div>
+  )
+}
+
+/** Stripe/Datadog 톤 시연 MRI 패널 */
 function SceneMri({ progress }) {
-  const mri = Math.min(0.273, progress * 0.32)
-  const score = Math.round(mri * 100)
+  const mri = 0.273
+  const score = 27
+  const grade = '정상'
   const dims = [
-    { key: 'G', name: '지정학', v: 0.92 },
-    { key: 'D', name: '운항방해', v: 0.98 },
-    { key: 'F', name: '운임', v: 0.10 },
-    { key: 'V', name: '물동량', v: 0.12 },
-    { key: 'P', name: '항만', v: 0.87 },
+    { name: '지정학', v: 0.50 },
+    { name: '운항방해', v: 0.44 },
+    { name: '항만통상', v: 0.13 },
+    { name: '운임변동', v: 0.03 },
+    { name: '물동량', v: 0.03 },
   ]
   const news = [
     { src: 'gCaptain', title: 'Supertanker U-Turns Before Houthi Chokepoint' },
     { src: 'gCaptain', title: 'Houthis Fire On Saudi Red Sea Oil Sites' },
     { src: 'Splash247', title: 'Red Sea diversion pressure on Asia–Europe' },
   ]
+  const shownScore = Math.round(score * Math.min(1, progress * 1.2))
+
+  const kpis = [
+    { label: 'MRI 지수', value: mri.toFixed(3), hint: 'Composite index', Icon: SignalIcon, accent: '#0F766E' },
+    { label: '리스크 점수', value: `${score}점`, hint: 'MRI × 100', Icon: ChartBarIcon, accent: '#334155' },
+    { label: '등급', value: grade, hint: '양호', Icon: ShieldCheckIcon, accent: '#10B981' },
+    { label: '분석 뉴스', value: '52건', hint: 'Realtime feed', Icon: NewspaperIcon, accent: '#6366F1' },
+  ]
 
   return (
-    <div className="h-full flex flex-col bg-[#F3F4F6] text-[#111827]">
-      <div className="flex items-center justify-between px-4 py-2 border-b border-[#E5E7EB] bg-[#F8FAFC]">
-        <span className="text-[12px] font-semibold">LIO · MRI Scorecard</span>
-        <span className="text-[11px] text-[#059669] font-medium tabular-nums">정상 · {mri.toFixed(3)}</span>
+    <div className="h-full overflow-auto bg-[#F8FAFC] p-4 md:p-5">
+      {/* Header — 수치 중복 없음 */}
+      <div className="mb-4">
+        <h3 className="font-display text-lg md:text-xl font-bold text-slate-900">
+          해상 리스크 분석 (MRI)
+        </h3>
+        <p className="text-sm text-slate-500 mt-0.5">
+          실시간 뉴스 기반 분석 결과
+        </p>
       </div>
 
-      <div className="grid grid-cols-4 border-b border-[#E5E7EB] bg-white text-center">
-        {[
-          ['MRI', mri.toFixed(3)],
-          ['Score', String(score)],
-          ['Grade', '정상'],
-          ['News', '52'],
-        ].map(([k, v]) => (
-          <div key={k} className="px-2 py-2.5 border-r border-[#E5E7EB] last:border-r-0">
-            <div className="text-[9px] uppercase tracking-wider text-[#9CA3AF]">{k}</div>
-            <div className="font-display text-lg font-bold tabular-nums">{v}</div>
+      {/* 4 KPI cards */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 mb-3">
+        {kpis.map((k, i) => (
+          <div
+            key={k.label}
+            className="rounded-xl border border-slate-200/80 bg-white px-3 py-3 shadow-[0_1px_2px_rgba(15,23,42,0.04)]"
+            style={{ opacity: progress > 0.05 + i * 0.05 ? 1 : 0.4 }}
+          >
+            <div className="flex items-center gap-1.5 mb-2">
+              <span
+                className="inline-flex h-6 w-6 items-center justify-center rounded-md"
+                style={{ background: `${k.accent}14`, color: k.accent }}
+              >
+                <k.Icon className="h-3.5 w-3.5" strokeWidth={1.8} />
+              </span>
+              <span className="text-[11px] font-medium text-slate-500">{k.label}</span>
+            </div>
+            <div className="font-display text-xl font-bold tabular-nums text-slate-900 leading-none">
+              {k.value}
+            </div>
+            <div className="text-[10px] text-slate-400 mt-1">{k.hint}</div>
           </div>
         ))}
       </div>
 
-      <div className="flex-1 grid md:grid-cols-[160px_1fr] min-h-0 bg-white">
-        <div className="p-4 border-b md:border-b-0 md:border-r border-[#E5E7EB] flex flex-col justify-center">
-          <div className="font-display text-4xl font-bold tabular-nums leading-none">{score}</div>
-          <div className="text-xs text-[#6B7280] mt-1 mb-3">/ 100 · 정상</div>
-          <div className="relative h-1.5 bg-[#EEF2F6]">
-            <div
-              className="absolute inset-y-0 left-0 bg-[#059669]"
-              style={{ width: `${Math.min(score, 100)}%` }}
-            />
+      {/* Main analysis card: gauge + bars */}
+      <div className="rounded-xl border border-slate-200/80 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] mb-3">
+        <div className="grid md:grid-cols-[180px_1fr]">
+          <div className="flex flex-col items-center justify-center px-4 py-5 border-b md:border-b-0 md:border-r border-slate-100">
+            <p className="text-[11px] font-semibold text-slate-500 mb-3 self-start w-full">종합 점수</p>
+            <ScoreDonut score={shownScore} grade={grade} />
           </div>
-        </div>
-
-        <div className="p-4 flex flex-col min-h-0 overflow-hidden">
-          <p className="text-[10px] font-semibold uppercase tracking-wider text-[#9CA3AF] mb-2">Sub-index</p>
-          <div className="space-y-2 mb-3">
-            {dims.map((d, i) => {
-              const shown = Math.min(1, Math.max(0, progress * 1.35 - i * 0.1))
-              const pct = Math.round(d.v * 100 * shown)
-              return (
-                <div key={d.key} className="flex items-center gap-2">
-                  <span className="w-4 text-[11px] font-bold text-[#0F766E]">{d.key}</span>
-                  <span className="w-14 text-[11px] text-[#6B7280] truncate">{d.name}</span>
-                  <div className="flex-1 h-1.5 bg-[#EEF2F6]">
-                    <div
-                      className="h-full"
-                      style={{
-                        width: `${pct}%`,
-                        background: pct >= 55 ? '#DC2626' : pct >= 33 ? '#D97706' : '#0F766E',
-                      }}
-                    />
+          <div className="px-4 py-5">
+            <p className="text-[11px] font-semibold text-slate-500 mb-3">세부 리스크 (Sub-index)</p>
+            <div className="space-y-3">
+              {dims.map((d, i) => {
+                const reveal = Math.min(1, Math.max(0, progress * 1.4 - i * 0.1))
+                const pct = Math.round(d.v * 100 * reveal)
+                return (
+                  <div key={d.name} className="flex items-center gap-3">
+                    <span className="w-[72px] shrink-0 text-[13px] text-slate-600">{d.name}</span>
+                    <div className="flex-1 h-1.5 rounded-full bg-slate-100 overflow-hidden">
+                      <div
+                        className="h-full rounded-full transition-[width] duration-150"
+                        style={{ width: `${pct}%`, background: barColor(Math.round(d.v * 100)) }}
+                      />
+                    </div>
+                    <span className="w-7 text-right text-[12px] font-semibold tabular-nums text-slate-700">
+                      {pct}
+                    </span>
                   </div>
-                  <span className="w-8 text-right text-[11px] font-semibold tabular-nums">{pct}</span>
-                </div>
-              )
-            })}
-          </div>
-
-          <div className="mt-auto border-t border-[#E5E7EB] pt-2">
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-[#9CA3AF] mb-1.5">News</p>
-            <div className="space-y-1">
-              {news.map((n, i) => (
-                <div
-                  key={n.title}
-                  className="flex gap-2 text-[11px] leading-snug"
-                  style={{ opacity: progress > 0.25 + i * 0.15 ? 1 : 0.25 }}
-                >
-                  <span className="shrink-0 font-medium text-[#0F766E] w-14 truncate">{n.src}</span>
-                  <span className="text-[#374151] truncate">{n.title}</span>
-                </div>
-              ))}
+                )
+              })}
             </div>
           </div>
         </div>
+      </div>
+
+      {/* News — independent section */}
+      <div className="rounded-xl border border-slate-200/80 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100">
+          <p className="text-[13px] font-semibold text-slate-800">관련 주요 뉴스</p>
+          <span className="text-[11px] text-slate-400">{news.length}건</span>
+        </div>
+        <ul className="divide-y divide-slate-100">
+          {news.map((n, i) => (
+            <li
+              key={n.title}
+              className="flex items-start gap-2.5 px-4 py-2.5"
+              style={{ opacity: progress > 0.35 + i * 0.12 ? 1 : 0.35 }}
+            >
+              <span className="shrink-0 mt-0.5 rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600">
+                {n.src}
+              </span>
+              <span className="text-[13px] text-slate-700 leading-snug line-clamp-1">{n.title}</span>
+            </li>
+          ))}
+        </ul>
       </div>
     </div>
   )
@@ -395,63 +466,72 @@ export default function Platform() {
           </div>
 
           <div className="grid lg:grid-cols-[200px_1fr] min-h-[460px]">
-            <aside className="border-b lg:border-b-0 lg:border-r border-[var(--wm-line)] p-3 md:p-4 bg-white">
+            <aside className="border-b lg:border-b-0 lg:border-r border-slate-200 p-3 md:p-4 bg-slate-50/80">
               <ol className="flex lg:flex-col gap-1 overflow-x-auto">
-                {SCENES.map((s, i) => (
-                  <li key={s.id} className="min-w-[130px] lg:min-w-0">
-                    <button
-                      type="button"
-                      onClick={() => goTo(i)}
-                      className={`w-full text-left px-3 py-3 transition-colors ${
-                        i === index
-                          ? 'bg-[var(--wm-bg)] text-[var(--wm-ink)]'
-                          : 'text-[var(--wm-muted)] hover:bg-[var(--wm-bg-soft)]'
-                      }`}
-                    >
-                      <div className="flex items-center gap-2 mb-1.5">
-                        <span className={`text-[10px] font-bold ${i === index ? 'text-[var(--wm-brand)]' : ''}`}>
-                          0{i + 1}
+                {SCENES.map((s, i) => {
+                  const active = i === index
+                  const done = i < index
+                  return (
+                    <li key={s.id} className="min-w-[120px] lg:min-w-0">
+                      <button
+                        type="button"
+                        onClick={() => goTo(i)}
+                        className={`w-full flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-left transition-colors ${
+                          active
+                            ? 'bg-white text-slate-900 shadow-sm ring-1 ring-slate-200'
+                            : 'text-slate-500 hover:bg-white/70 hover:text-slate-800'
+                        }`}
+                      >
+                        <span
+                          className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${
+                            done
+                              ? 'bg-emerald-500 text-white'
+                              : active
+                                ? 'bg-slate-900 text-white'
+                                : 'bg-slate-200 text-slate-500'
+                          }`}
+                        >
+                          {done ? <CheckIcon className="h-3.5 w-3.5" /> : i + 1}
                         </span>
                         <span className="text-sm font-semibold">{s.label}</span>
-                      </div>
-                      <div className="h-0.5 bg-[rgba(17,24,39,0.08)] overflow-hidden">
-                        <div
-                          className="h-full bg-[linear-gradient(90deg,#07E4D7,#8C31FF)] transition-[width] duration-100"
-                          style={{ width: i === index ? `${progress * 100}%` : i < index ? '100%' : '0%' }}
-                        />
-                      </div>
-                    </button>
-                  </li>
-                ))}
+                      </button>
+                    </li>
+                  )
+                })}
               </ol>
+              <div className="hidden lg:block mt-4 px-1">
+                <div className="h-1 rounded-full bg-slate-200 overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-slate-800 transition-[width] duration-200"
+                    style={{ width: `${((index + progress) / SCENES.length) * 100}%` }}
+                  />
+                </div>
+              </div>
             </aside>
 
             <div className="relative bg-white flex flex-col min-h-[420px]">
-              <div className="absolute top-0 left-0 right-0 h-0.5 bg-[rgba(17,24,39,0.06)] z-10">
-                <div
-                  className="h-full bg-[linear-gradient(90deg,#07E4D7,#8C31FF)]"
-                  style={{ width: `${((index + progress) / SCENES.length) * 100}%` }}
-                />
-              </div>
+              {scene.title && (
+                <div className="px-5 pt-5 md:px-7 md:pt-6 shrink-0">
+                  <AnimatePresence mode="wait">
+                    <motion.div
+                      key={scene.id}
+                      initial={{ opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -6 }}
+                      transition={{ duration: 0.3 }}
+                    >
+                      <h3 className="font-display text-xl md:text-2xl font-bold text-slate-900">
+                        {scene.title}
+                      </h3>
+                      {scene.caption && (
+                        <p className="text-sm text-slate-500 mt-1">{scene.caption}</p>
+                      )}
+                    </motion.div>
+                  </AnimatePresence>
+                </div>
+              )}
 
-              <div className="px-5 pt-5 md:px-7 md:pt-6 shrink-0">
-                <AnimatePresence mode="wait">
-                  <motion.div
-                    key={scene.id}
-                    initial={{ opacity: 0, y: 8 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -6 }}
-                    transition={{ duration: 0.3 }}
-                  >
-                    <h3 className="font-display text-xl md:text-2xl font-bold text-[var(--wm-ink)]">
-                      {scene.title}
-                    </h3>
-                    <p className="text-sm text-[var(--wm-muted)] mt-1">{scene.caption}</p>
-                  </motion.div>
-                </AnimatePresence>
-              </div>
-
-              <div className="flex-1 mt-2 min-h-[360px] md:min-h-[400px]">
+              <div className={`flex-1 min-h-[360px] md:min-h-[420px] ${scene.title ? 'mt-2' : ''}`}>
                 {!showMap && (
                   <AnimatePresence mode="wait">
                     <motion.div
@@ -522,3 +602,4 @@ export default function Platform() {
     </section>
   )
 }
+
