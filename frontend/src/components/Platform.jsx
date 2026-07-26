@@ -204,21 +204,24 @@ function SceneMri({ progress }) {
   const shownScore = Math.round(score * Math.min(1, progress * 1.2))
 
   const kpis = [
-    { label: 'MRI 지수', value: mri.toFixed(3), hint: 'Composite index' },
+    { label: 'MRI 지수', value: mri.toFixed(3), hint: '종합 리스크 지수' },
     { label: '리스크 점수', value: `${score}점`, hint: 'MRI × 100' },
     { label: '등급', value: grade, hint: '양호' },
-    { label: '분석 뉴스', value: '52건', hint: 'Realtime feed' },
+    { label: '분석 뉴스', value: '52건', hint: '실시간 수집' },
   ]
 
   return (
     <div className="h-full overflow-auto bg-[#F8FAFC] p-4 md:p-5">
-      <div className="mb-4">
-        <h3 className="font-display text-lg md:text-xl font-bold text-slate-900">
-          해상 리스크 분석 (MRI)
-        </h3>
-        <p className="text-sm text-slate-500 mt-0.5">
-          실시간 뉴스 기반 분석 결과
-        </p>
+      <div className="mb-4 flex items-start gap-2.5">
+        <BrandMark size={22} className="mt-0.5 shrink-0" />
+        <div>
+          <h3 className="font-display text-lg md:text-xl font-bold text-slate-900">
+            해상 리스크 분석 (MRI)
+          </h3>
+          <p className="text-sm text-slate-500 mt-0.5">
+            실시간 뉴스 기반 분석 결과
+          </p>
+        </div>
       </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 mb-3">
@@ -228,10 +231,7 @@ function SceneMri({ progress }) {
             className="rounded-xl border border-slate-200/80 bg-white px-3.5 py-3 shadow-[0_1px_2px_rgba(15,23,42,0.04)]"
             style={{ opacity: progress > 0.05 + i * 0.05 ? 1 : 0.4 }}
           >
-            <div className="flex items-center gap-1.5 mb-2.5">
-              <BrandMark size={16} />
-              <span className="text-[11px] font-medium text-slate-500">{k.label}</span>
-            </div>
+            <div className="text-[11px] font-medium text-slate-500 mb-2.5">{k.label}</div>
             <div className="font-display text-xl font-bold tabular-nums text-slate-900 leading-none tracking-tight">
               {k.value}
             </div>

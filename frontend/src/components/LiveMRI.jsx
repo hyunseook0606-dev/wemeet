@@ -230,10 +230,10 @@ export default function LiveMRI() {
   const newsCount = data?.news_count ?? data?.recent_news?.length ?? 0
 
   const kpis = [
-    { label: 'MRI 지수', value: loading ? '—' : mri.toFixed(3), hint: 'Composite index' },
+    { label: 'MRI 지수', value: loading ? '—' : mri.toFixed(3), hint: '종합 리스크 지수' },
     { label: '리스크 점수', value: loading ? '—' : `${score}점`, hint: 'MRI × 100' },
     { label: '등급', value: loading ? '—' : grade, hint: grade === '정상' ? '양호' : '주의 필요' },
-    { label: '분석 뉴스', value: loading ? '—' : `${newsCount}건`, hint: error ? 'Demo mode' : 'Realtime feed' },
+    { label: '분석 뉴스', value: loading ? '—' : `${newsCount}건`, hint: error ? '데모 모드' : '실시간 수집' },
   ]
 
   return (
@@ -241,7 +241,10 @@ export default function LiveMRI() {
       <div className="wm-container">
         <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
           <div className="max-w-xl">
-            <p className="wm-eyebrow mb-3">Risk Intelligence</p>
+            <div className="flex items-center gap-2.5 mb-3">
+              <BrandMark size={22} />
+              <p className="wm-eyebrow !mb-0">Risk Intelligence</p>
+            </div>
             <h2 className="font-display text-3xl md:text-[2.5rem] font-bold text-slate-900 leading-[1.15]">
               해상 리스크 분석 (MRI)
             </h2>
@@ -275,10 +278,7 @@ export default function LiveMRI() {
               key={k.label}
               className="rounded-2xl border border-slate-200/80 bg-white px-5 py-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]"
             >
-              <div className="flex items-center gap-2 mb-3">
-                <BrandMark size={20} />
-                <span className="text-[12px] font-medium text-slate-500">{k.label}</span>
-              </div>
+              <div className="text-[12px] font-medium text-slate-500 mb-3">{k.label}</div>
               <div className="font-display text-[1.65rem] font-bold tabular-nums text-slate-900 leading-none tracking-tight">
                 {k.value}
               </div>
@@ -334,10 +334,8 @@ export default function LiveMRI() {
                   })}
                 </div>
               )}
-              <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-slate-400">
-                {DIMS.map((d) => (
-                  <span key={d.key}>{d.name} 가중치 {(d.w * 100).toFixed(1)}%</span>
-                ))}
+              <div className="mt-4 text-[11px] text-slate-400 leading-relaxed">
+                가중치 · 지정학 {(DIMS[0].w * 100).toFixed(1)}% · 운항방해 {(DIMS[1].w * 100).toFixed(1)}% · 운임 {(DIMS[2].w * 100).toFixed(1)}% · 물동량 {(DIMS[3].w * 100).toFixed(1)}% · 항만 {(DIMS[4].w * 100).toFixed(1)}%
               </div>
             </div>
 
@@ -361,7 +359,9 @@ export default function LiveMRI() {
                         </div>
                       </div>
                       {active && (
-                        <span className="text-[10px] font-bold uppercase tracking-wide text-slate-700">Now</span>
+                        <span className="text-[10px] font-bold uppercase tracking-wide text-slate-700 shrink-0">
+                          현재
+                        </span>
                       )}
                     </div>
                   )
