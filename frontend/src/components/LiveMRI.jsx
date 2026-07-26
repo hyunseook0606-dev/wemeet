@@ -1,12 +1,7 @@
 import { useEffect, useState, useRef } from 'react'
 import { api } from '../hooks/useApi'
-import {
-  ArrowPathIcon,
-  ChartBarIcon,
-  ShieldCheckIcon,
-  SignalIcon,
-  NewspaperIcon,
-} from '@heroicons/react/24/outline'
+import { BrandMark } from './BrandLogo'
+import { ArrowPathIcon } from '@heroicons/react/24/outline'
 import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip,
   ReferenceLine, ResponsiveContainer,
@@ -81,32 +76,42 @@ function normalizeMriPayload(raw) {
 }
 
 function ScoreDonut({ score, grade, color }) {
-  const r = 58
-  const sw = 8
+  const size = 152
+  const cx = size / 2
+  const r = 56
+  const sw = 9
   const c = 2 * Math.PI * r
-  const offset = c * (1 - Math.min(score, 100) / 100)
+  // 상단(-90deg)에서 시계방향으로 채움, round cap
+  const offset = c * (1 - Math.min(Math.max(score, 0), 100) / 100)
 
   return (
-    <div className="relative w-[148px] h-[148px] mx-auto">
-      <svg viewBox="0 0 148 148" className="w-full h-full -rotate-90">
-        <circle cx="74" cy="74" r={r} fill="none" stroke="#F1F5F9" strokeWidth={sw} />
+    <div className="relative mx-auto" style={{ width: size, height: size }}>
+      <svg width={size} height={size} className="block">
+        <circle cx={cx} cy={cx} r={r} fill="none" stroke="#F1F5F9" strokeWidth={sw} />
         <circle
-          cx="74" cy="74" r={r}
+          cx={cx}
+          cy={cx}
+          r={r}
           fill="none"
           stroke={color}
           strokeWidth={sw}
           strokeLinecap="round"
           strokeDasharray={c}
           strokeDashoffset={offset}
+          transform={`rotate(-90 ${cx} ${cx})`}
           style={{ transition: 'stroke-dashoffset 0.8s ease' }}
         />
       </svg>
-      <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="font-display text-[2.35rem] font-bold tabular-nums leading-none text-slate-900">
-          {score}
+      <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+        <div className="flex items-end gap-1 leading-none">
+          <span className="font-display text-[2.75rem] font-bold tabular-nums text-slate-900 tracking-tight">
+            {score}
+          </span>
+          <span className="text-[11px] text-slate-400 pb-1.5 tabular-nums">/100</span>
+        </div>
+        <span className="text-[12px] font-semibold mt-2 tracking-wide" style={{ color }}>
+          {grade}
         </span>
-        <span className="text-[12px] text-slate-400 mt-1">/ 100점</span>
-        <span className="text-[12px] font-semibold mt-1.5" style={{ color }}>{grade}</span>
       </div>
     </div>
   )
@@ -225,10 +230,10 @@ export default function LiveMRI() {
   const newsCount = data?.news_count ?? data?.recent_news?.length ?? 0
 
   const kpis = [
-    { label: 'MRI 지수', value: loading ? '—' : mri.toFixed(3), hint: 'Composite index', Icon: SignalIcon, accent: '#0F766E' },
-    { label: '리스크 점수', value: loading ? '—' : `${score}점`, hint: 'MRI × 100', Icon: ChartBarIcon, accent: '#334155' },
-    { label: '등급', value: loading ? '—' : grade, hint: grade === '정상' ? '양호' : '주의 필요', Icon: ShieldCheckIcon, accent: mriColor },
-    { label: '분석 뉴스', value: loading ? '—' : `${newsCount}건`, hint: error ? 'Demo mode' : 'Realtime feed', Icon: NewspaperIcon, accent: '#6366F1' },
+    { label: 'MRI 지수', value: loading ? '—' : mri.toFixed(3), hint: 'Composite index' },
+    { label: '리스크 점수', value: loading ? '—' : `${score}점`, hint: 'MRI × 100' },
+    { label: '등급', value: loading ? '—' : grade, hint: grade === '정상' ? '양호' : '주의 필요' },
+    { label: '분석 뉴스', value: loading ? '—' : `${newsCount}건`, hint: error ? 'Demo mode' : 'Realtime feed' },
   ]
 
   return (
@@ -268,21 +273,16 @@ export default function LiveMRI() {
           {kpis.map((k) => (
             <div
               key={k.label}
-              className="rounded-2xl border border-slate-200/80 bg-white px-4 py-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]"
+              className="rounded-2xl border border-slate-200/80 bg-white px-5 py-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]"
             >
               <div className="flex items-center gap-2 mb-3">
-                <span
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg"
-                  style={{ background: `${k.accent}14`, color: k.accent }}
-                >
-                  <k.Icon className="h-4 w-4" strokeWidth={1.8} />
-                </span>
-                <span className="text-[13px] font-medium text-slate-500">{k.label}</span>
+                <BrandMark size={20} />
+                <span className="text-[12px] font-medium text-slate-500">{k.label}</span>
               </div>
-              <div className="font-display text-2xl font-bold tabular-nums text-slate-900 leading-none">
+              <div className="font-display text-[1.65rem] font-bold tabular-nums text-slate-900 leading-none tracking-tight">
                 {k.value}
               </div>
-              <div className="text-[12px] text-slate-400 mt-1.5">{k.hint}</div>
+              <div className="text-[10px] text-slate-400 mt-2 tracking-wide">{k.hint}</div>
             </div>
           ))}
         </div>
@@ -293,7 +293,7 @@ export default function LiveMRI() {
             <div className="flex flex-col items-center justify-center px-5 py-7 border-b lg:border-b-0 lg:border-r border-slate-100">
               <p className="text-[12px] font-semibold text-slate-500 mb-4 self-start w-full">종합 점수</p>
               {loading ? (
-                <div className="w-[148px] h-[148px] rounded-full bg-slate-100 animate-pulse" />
+                <div className="w-[152px] h-[152px] rounded-full bg-slate-100 animate-pulse" />
               ) : (
                 <ScoreDonut score={score} grade={grade} color={mriColor} />
               )}
@@ -313,16 +313,16 @@ export default function LiveMRI() {
                   ))}
                 </div>
               ) : (
-                <div className="space-y-3.5">
+                <div className="space-y-4">
                   {DIMS.map((d) => {
                     const raw = data?.sub_indices?.[d.key] ?? 0
                     const pct = Math.round(Math.min(raw * 100, 100))
                     return (
                       <div key={d.key} className="flex items-center gap-3">
                         <span className="w-[72px] shrink-0 text-[13px] text-slate-600">{d.name}</span>
-                        <div className="flex-1 h-1.5 rounded-full bg-slate-100 overflow-hidden">
+                        <div className="relative flex-1 h-2 rounded-full bg-[#F1F5F9]">
                           <div
-                            className="h-full rounded-full"
+                            className="absolute inset-y-0 left-0 h-2 rounded-full"
                             style={{ width: `${pct}%`, background: barColor(pct) }}
                           />
                         </div>

@@ -6,14 +6,9 @@ import {
   ChevronRightIcon,
   CheckIcon,
 } from '@heroicons/react/24/solid'
-import {
-  ChartBarIcon,
-  ShieldCheckIcon,
-  SignalIcon,
-  NewspaperIcon,
-} from '@heroicons/react/24/outline'
 import PlatformInteractive from './PlatformInteractive'
 import KakaoMap from './KakaoMap'
+import { BrandMark } from './BrandLogo'
 
 /** 시연용 NLIC 실좌표 (부산권) — 카카오맵 마커 */
 const DEMO_WAREHOUSES = [
@@ -150,33 +145,40 @@ function barColor(pct) {
 }
 
 function ScoreDonut({ score, grade }) {
-  const r = 52
-  const sw = 7
+  const size = 136
+  const cx = size / 2
+  const r = 50
+  const sw = 8
   const c = 2 * Math.PI * r
   const color = score >= 55 ? '#EF4444' : score >= 33 ? '#F59E0B' : '#10B981'
-  const offset = c * (1 - Math.min(score, 100) / 100)
+  const offset = c * (1 - Math.min(Math.max(score, 0), 100) / 100)
 
   return (
-    <div className="relative w-[132px] h-[132px] mx-auto">
-      <svg viewBox="0 0 140 140" className="w-full h-full -rotate-90">
-        <circle cx="70" cy="70" r={r} fill="none" stroke="#F1F5F9" strokeWidth={sw} />
+    <div className="relative mx-auto" style={{ width: size, height: size }}>
+      <svg width={size} height={size} className="block">
+        <circle cx={cx} cy={cx} r={r} fill="none" stroke="#F1F5F9" strokeWidth={sw} />
         <circle
-          cx="70" cy="70" r={r}
+          cx={cx}
+          cy={cx}
+          r={r}
           fill="none"
           stroke={color}
           strokeWidth={sw}
           strokeLinecap="round"
           strokeDasharray={c}
           strokeDashoffset={offset}
+          transform={`rotate(-90 ${cx} ${cx})`}
           style={{ transition: 'stroke-dashoffset 0.35s ease' }}
         />
       </svg>
-      <div className="absolute inset-0 flex flex-col items-center justify-center rotate-0">
-        <span className="font-display text-[2rem] font-bold tabular-nums leading-none text-slate-900">
-          {score}
-        </span>
-        <span className="text-[11px] text-slate-400 mt-1">/ 100</span>
-        <span className="text-[11px] font-semibold mt-1" style={{ color }}>{grade}</span>
+      <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+        <div className="flex items-end gap-0.5 leading-none">
+          <span className="font-display text-[2.35rem] font-bold tabular-nums text-slate-900 tracking-tight">
+            {score}
+          </span>
+          <span className="text-[10px] text-slate-400 pb-1 tabular-nums">/100</span>
+        </div>
+        <span className="text-[11px] font-semibold mt-1.5" style={{ color }}>{grade}</span>
       </div>
     </div>
   )
@@ -202,15 +204,14 @@ function SceneMri({ progress }) {
   const shownScore = Math.round(score * Math.min(1, progress * 1.2))
 
   const kpis = [
-    { label: 'MRI 지수', value: mri.toFixed(3), hint: 'Composite index', Icon: SignalIcon, accent: '#0F766E' },
-    { label: '리스크 점수', value: `${score}점`, hint: 'MRI × 100', Icon: ChartBarIcon, accent: '#334155' },
-    { label: '등급', value: grade, hint: '양호', Icon: ShieldCheckIcon, accent: '#10B981' },
-    { label: '분석 뉴스', value: '52건', hint: 'Realtime feed', Icon: NewspaperIcon, accent: '#6366F1' },
+    { label: 'MRI 지수', value: mri.toFixed(3), hint: 'Composite index' },
+    { label: '리스크 점수', value: `${score}점`, hint: 'MRI × 100' },
+    { label: '등급', value: grade, hint: '양호' },
+    { label: '분석 뉴스', value: '52건', hint: 'Realtime feed' },
   ]
 
   return (
     <div className="h-full overflow-auto bg-[#F8FAFC] p-4 md:p-5">
-      {/* Header — 수치 중복 없음 */}
       <div className="mb-4">
         <h3 className="font-display text-lg md:text-xl font-bold text-slate-900">
           해상 리스크 분석 (MRI)
@@ -220,32 +221,25 @@ function SceneMri({ progress }) {
         </p>
       </div>
 
-      {/* 4 KPI cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 mb-3">
         {kpis.map((k, i) => (
           <div
             key={k.label}
-            className="rounded-xl border border-slate-200/80 bg-white px-3 py-3 shadow-[0_1px_2px_rgba(15,23,42,0.04)]"
+            className="rounded-xl border border-slate-200/80 bg-white px-3.5 py-3 shadow-[0_1px_2px_rgba(15,23,42,0.04)]"
             style={{ opacity: progress > 0.05 + i * 0.05 ? 1 : 0.4 }}
           >
-            <div className="flex items-center gap-1.5 mb-2">
-              <span
-                className="inline-flex h-6 w-6 items-center justify-center rounded-md"
-                style={{ background: `${k.accent}14`, color: k.accent }}
-              >
-                <k.Icon className="h-3.5 w-3.5" strokeWidth={1.8} />
-              </span>
+            <div className="flex items-center gap-1.5 mb-2.5">
+              <BrandMark size={16} />
               <span className="text-[11px] font-medium text-slate-500">{k.label}</span>
             </div>
-            <div className="font-display text-xl font-bold tabular-nums text-slate-900 leading-none">
+            <div className="font-display text-xl font-bold tabular-nums text-slate-900 leading-none tracking-tight">
               {k.value}
             </div>
-            <div className="text-[10px] text-slate-400 mt-1">{k.hint}</div>
+            <div className="text-[9px] text-slate-400 mt-1.5 tracking-wide">{k.hint}</div>
           </div>
         ))}
       </div>
 
-      {/* Main analysis card: gauge + bars */}
       <div className="rounded-xl border border-slate-200/80 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] mb-3">
         <div className="grid md:grid-cols-[180px_1fr]">
           <div className="flex flex-col items-center justify-center px-4 py-5 border-b md:border-b-0 md:border-r border-slate-100">
@@ -254,16 +248,16 @@ function SceneMri({ progress }) {
           </div>
           <div className="px-4 py-5">
             <p className="text-[11px] font-semibold text-slate-500 mb-3">세부 리스크 (Sub-index)</p>
-            <div className="space-y-3">
+            <div className="space-y-3.5">
               {dims.map((d, i) => {
                 const reveal = Math.min(1, Math.max(0, progress * 1.4 - i * 0.1))
                 const pct = Math.round(d.v * 100 * reveal)
                 return (
                   <div key={d.name} className="flex items-center gap-3">
                     <span className="w-[72px] shrink-0 text-[13px] text-slate-600">{d.name}</span>
-                    <div className="flex-1 h-1.5 rounded-full bg-slate-100 overflow-hidden">
+                    <div className="relative flex-1 h-2 rounded-full bg-[#F1F5F9]">
                       <div
-                        className="h-full rounded-full transition-[width] duration-150"
+                        className="absolute inset-y-0 left-0 h-2 rounded-full transition-[width] duration-150"
                         style={{ width: `${pct}%`, background: barColor(Math.round(d.v * 100)) }}
                       />
                     </div>
@@ -278,7 +272,6 @@ function SceneMri({ progress }) {
         </div>
       </div>
 
-      {/* News — independent section */}
       <div className="rounded-xl border border-slate-200/80 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
         <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100">
           <p className="text-[13px] font-semibold text-slate-800">관련 주요 뉴스</p>
@@ -499,14 +492,6 @@ export default function Platform() {
                   )
                 })}
               </ol>
-              <div className="hidden lg:block mt-4 px-1">
-                <div className="h-1 rounded-full bg-slate-200 overflow-hidden">
-                  <div
-                    className="h-full rounded-full bg-slate-800 transition-[width] duration-200"
-                    style={{ width: `${((index + progress) / SCENES.length) * 100}%` }}
-                  />
-                </div>
-              </div>
             </aside>
 
             <div className="relative bg-white flex flex-col min-h-[420px]">
