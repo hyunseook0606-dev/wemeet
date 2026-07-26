@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { MapIcon } from '@heroicons/react/24/outline'
 
 const KAKAO_JS_KEY = import.meta.env.VITE_KAKAO_JS_KEY
 
@@ -49,7 +50,7 @@ function loadKakaoScript(key) {
   })
 }
 
-export default function KakaoMap({ warehouses = [], selectedIndex = 0, onSelect }) {
+export default function KakaoMap({ warehouses = [], selectedIndex = 0, onSelect, className = '' }) {
   const mapRef = useRef(null)
   const mapInstance = useRef(null)
   const markersRef = useRef([])
@@ -78,6 +79,27 @@ export default function KakaoMap({ warehouses = [], selectedIndex = 0, onSelect 
       })
       .catch((e) => { console.error('[KakaoMap] SDK 로드 실패:', e); setMapError('sdk') })
   }, [])
+
+  // 컨테이너 크기 변경 시 타일 재정렬 (워크스루 show/hide 대응)
+  useEffect(() => {
+    if (!mapLoaded || !mapInstance.current || !mapRef.current) return
+    const maps = window.kakao?.maps
+    const el = mapRef.current
+    const relayout = () => {
+      mapInstance.current.relayout()
+      if (warehouses.some((w) => w.lat && w.lng)) {
+        const bounds = new maps.LatLngBounds()
+        warehouses.forEach((w) => {
+          if (w.lat && w.lng) bounds.extend(new maps.LatLng(w.lat, w.lng))
+        })
+        try { mapInstance.current.setBounds(bounds) } catch { /* ignore */ }
+      }
+    }
+    relayout()
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => relayout()) : null
+    ro?.observe(el)
+    return () => ro?.disconnect()
+  }, [mapLoaded, warehouses])
 
   // 창고 마커 렌더링
   useEffect(() => {
@@ -158,11 +180,11 @@ export default function KakaoMap({ warehouses = [], selectedIndex = 0, onSelect 
       ? `Kakao SDK 로드 실패 — 카카오 콘솔에서 현재 도메인(${window.location.hostname}) 등록 확인`
       : 'VITE_KAKAO_JS_KEY 설정을 확인해주세요.'
     return (
-      <div className="w-full h-full rounded-xl bg-[#0D1627] border border-white/10 flex flex-col items-center justify-center gap-3 p-6">
-        <div className="text-4xl">🗺️</div>
-        <p className="text-slate-400 text-sm text-center">
+      <div className="w-full h-full rounded-xl bg-[var(--wm-bg-soft)] border border-[var(--wm-line)] flex flex-col items-center justify-center gap-3 p-6">
+        <MapIcon className="h-10 w-10 text-[var(--wm-muted)]" strokeWidth={1.25} />
+        <p className="text-[var(--wm-muted)] text-sm text-center">
           카카오맵을 불러올 수 없습니다.<br/>
-          <span className="text-slate-600 text-xs">{errMsg}</span>
+          <span className="text-[var(--wm-muted)]/70 text-xs">{errMsg}</span>
         </p>
         {/* 창고 목록 텍스트 표시 */}
         <div className="w-full mt-2 space-y-2">
@@ -172,8 +194,8 @@ export default function KakaoMap({ warehouses = [], selectedIndex = 0, onSelect 
               onClick={() => onSelect?.(i)}
               className={`w-full text-left p-3 rounded-lg text-sm transition-all ${
                 i === selectedIndex
-                  ? 'bg-blue-600/20 border border-blue-500/40 text-white'
-                  : 'bg-white/5 border border-transparent text-slate-400 hover:text-white'
+                  ? 'bg-[var(--wm-brand)]/10 border border-[var(--wm-brand)]/35 text-[var(--wm-ink)]'
+                  : 'bg-white border border-[var(--wm-line)] text-[var(--wm-muted)] hover:text-[var(--wm-ink)]'
               }`}
             >
               <span className="font-medium">{w.name}</span>
@@ -186,18 +208,18 @@ export default function KakaoMap({ warehouses = [], selectedIndex = 0, onSelect 
   }
 
   return (
-    <div className="relative w-full h-full rounded-xl overflow-hidden">
+    <div className={`relative w-full h-full overflow-hidden ${className}`}>
       <div ref={mapRef} className="w-full h-full" />
       {!mapLoaded && (
-        <div className="absolute inset-0 bg-[#0D1627] flex items-center justify-center">
-          <div className="w-8 h-8 border-2 border-blue-500/30 border-t-blue-500 rounded-full animate-spin" />
+        <div className="absolute inset-0 bg-[var(--wm-bg-soft)] flex items-center justify-center">
+          <div className="w-8 h-8 border-2 border-[var(--wm-brand)]/25 border-t-[var(--wm-brand)] rounded-full animate-spin" />
         </div>
       )}
       {/* 범례 */}
-      <div className="absolute bottom-3 left-3 bg-[#0A0F1E]/90 backdrop-blur rounded-lg p-2 text-xs space-y-1">
+      <div className="absolute bottom-3 left-3 bg-white/95 border border-[var(--wm-line)] backdrop-blur px-2.5 py-2 text-[11px] space-y-1 shadow-sm">
         {Object.entries({ '보세창고': MARKER_COLORS.bonded, '냉장창고': MARKER_COLORS.cold, '일반창고': MARKER_COLORS.general }).map(([label, color]) => (
-          <div key={label} className="flex items-center gap-1.5 text-slate-400">
-            <span className="w-3 h-3 rounded-full flex-shrink-0" style={{ background: color }} />
+          <div key={label} className="flex items-center gap-1.5 text-[var(--wm-muted)]">
+            <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background: color }} />
             {label}
           </div>
         ))}

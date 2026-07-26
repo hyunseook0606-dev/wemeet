@@ -31,7 +31,7 @@ import pandas as pd
 
 from src.config import ROUTE_INFO, RISK_KEYWORDS
 from src.nlp_classifier import classify_news_df, top_category
-from src.mri_engine import mri_grade
+from src.mri_engine import mri_grade, calc_today_mri, mri_sub_indices
 from src.historical_mri_builder import build_real_mri_series, predict_mri_trend
 from src.scenario_engine import (
     build_risk_context, estimate_impact_advisory,
@@ -102,10 +102,11 @@ def _get_mri_data() -> dict:
         return _MRI_CACHE
 
     # ── 실데이터 MRI (노트북과 동일) ──────────────────────────────────────
-    mri_df  = _get_mri_df()
-    latest  = mri_df.iloc[-1]
-    today   = float(latest['mri_entropy'])
-    grade, color = mri_grade(today)
+    mri_df = _get_mri_df()
+    # 데이터 집계 지연으로 최신 월이 0에 수렴하면 직전 유효월 사용
+    valid = mri_df[mri_df['mri_entropy'].fillna(0) > 0.001]
+    latest = valid.iloc[-1] if len(valid) else mri_df.iloc[-1]
+    hist_mri = float(latest['mri_entropy'])
     sub = {dim: round(float(latest.get(dim, 0)), 4) for dim in ['G', 'D', 'F', 'V', 'P']}
 
     # ── 뉴스 RSS (카테고리 분류 + 키워드 + 헤드라인용) ────────────────────
@@ -130,6 +131,30 @@ def _get_mri_data() -> dict:
 
     news_df = classify_news_df(news_df)
     cat = top_category(news_df)
+
+    # 실시간 뉴스 기반 MRI로 보강 (역사 시계열이 0/저조할 때 붕괴 방지)
+    try:
+        freight_df = None
+        try:
+            freight_df = load_kcci()
+        except Exception:
+            pass
+        news_mri = float(calc_today_mri(news_df, freight_df))
+        news_sub = mri_sub_indices(news_df, freight_df)
+        if hist_mri < 0.05 and news_mri > hist_mri:
+            today = news_mri
+            sub = {k: round(float(news_sub.get(k, 0)), 4) for k in ['G', 'D', 'F', 'V', 'P']}
+            data_source = f'{data_source}+news_blend'
+        else:
+            # 역사값 유지하되 뉴스 신호가 더 높으면 가중 평균
+            today = max(hist_mri, 0.55 * hist_mri + 0.45 * news_mri) if news_mri > 0 else hist_mri
+            if news_mri > hist_mri:
+                for k in sub:
+                    sub[k] = round(max(sub[k], float(news_sub.get(k, 0))), 4)
+    except Exception:
+        today = hist_mri
+
+    grade, color = mri_grade(today)
 
     # 키워드 추출 (위험도 높은 카테고리 우선)
     extracted_kws: list[str] = []
@@ -264,12 +289,20 @@ def get_mri_trend():
     프론트엔드 추세선 차트용.
     """
     mri_df = _get_mri_df()
-    trend  = predict_mri_trend(mri_df, data_dir=ROOT / 'data', project_root=ROOT)
+    # 추세 예측도 0으로 붕괴된 최신 월을 피함
+    work_df = mri_df.copy()
+    if len(work_df) and float(work_df.iloc[-1]['mri_entropy'] or 0) < 0.001:
+        valid = work_df[work_df['mri_entropy'].fillna(0) > 0.001]
+        if len(valid):
+            work_df = valid
+    # 실시간 MRI로 current 보정
+    live = _get_mri_data()
+    trend  = predict_mri_trend(work_df, data_dir=ROOT / 'data', project_root=ROOT)
     forecast_df: pd.DataFrame = trend['forecast_df']
 
     history = [
         {'date': row['date'].strftime('%Y-%m'), 'mri': round(float(row['mri_entropy']), 4)}
-        for _, row in mri_df.iterrows()
+        for _, row in work_df.iterrows()
     ]
     forecast = [
         {'date': row['date'].strftime('%Y-%m'), 'mri': round(float(row['mri_forecast']), 4)}
@@ -282,8 +315,8 @@ def get_mri_trend():
         'prob_stay':    trend['prob_stay'],
         'prob_down':    trend['prob_down'],
         'n_historical': trend['n_historical'],
-        'current_mri':  trend['current_mri'],
-        'current_grade': trend['current_grade'],
+        'current_mri':  live.get('mri', trend['current_mri']),
+        'current_grade': live.get('grade', trend['current_grade']),
     }
 
 

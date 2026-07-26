@@ -575,7 +575,7 @@ def build_real_mri_series(
     # ── F 차원: 운임지수 ──────────────────────────────────────────────────────
     freight_df = load_freight_combined(data_dir, project_root=root)
     if freight_df is not None and not freight_df.empty:
-        f_merged = result.merge(freight_df[["date", "F_raw"]], on="date", how="left").ffill().fillna(0)
+        f_merged = result.merge(freight_df[["date", "F_raw"]], on="date", how="left").ffill().bfill().fillna(0)
         result["F"] = f_merged["F_raw"].clip(0, 1).values
         sources.append("F:real(SCFI/CCFI/KCCI)")
     else:
@@ -665,8 +665,10 @@ def build_real_mri_series(
         naver_start = pd.Timestamp("2016-01-01")
 
         def _combine(gdelt_col: str, naver_col: str) -> pd.Series:
-            g   = result[gdelt_col].fillna(0)
-            nav = result[naver_col].fillna(0)
+            # 최신 월 데이터 공백(GDELT/Naver 집계 지연)은 0이 아니라
+            # 직전 유효값을 전진 보간 — fillna(0)만 쓰면 MRI가 0으로 붕괴함
+            g   = result[gdelt_col].ffill().bfill().fillna(0)
+            nav = result[naver_col].ffill().bfill().fillna(0)
             has_naver = result["date"] >= naver_start
             combined = g.copy()
             combined[has_naver] = (g[has_naver] * 0.8 + nav[has_naver] * 0.2)
